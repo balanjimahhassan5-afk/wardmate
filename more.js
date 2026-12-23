@@ -1,7 +1,7 @@
 (()=>{
 const CATS=['General','Pharmacology','Anatomy','Pathology','Radiology','Surgery','Emergency','Paediatrics','Obstetrics','Lab Values'];
 const MAP={Pharmacology:'Analgesia',Surgery:'Abscess,Biopsy,Debridement,Dehiscence,Fistula,Contracture',Emergency:'Apnoea,Asphyxia,Stridor,Haemorrhage,Sepsis,Syncope,Bronchospasm,Cyanosis',Obstetrics:'Amenorrhoea,Dysmenorrhoea,Menorrhagia,Lochia,Eclampsia,Pre-eclampsia','Lab Values':'Acidosis,Alkalosis,Anaemia,Glycosuria,Haematuria,Hyperglycaemia,Hyperkalaemia,Hypoglycaemia,Hypokalaemia,Hyponatraemia,Hypoxaemia',Pathology:'Aneurysm,Atelectasis,Atrophy,Cellulitis,Cholecystitis,Embolism,Gangrene,Infarction,Ischaemia,Metastasis,Necrosis,Thrombosis,Ascites,Hepatomegaly,Cachexia'};
-const catOf=t=>Object.keys(MAP).find(k=>MAP[k].split(',').includes(t))||'General';
+const catOf=t=>(globalThis.CAT||{})[t]||Object.keys(MAP).find(k=>MAP[k].split(',').includes(t))||'General';
 const el=(t,p={})=>Object.assign(document.createElement(t),p),btn=(t,f)=>el('button',{className:'act',textContent:t,onclick:f});
 let cat='All';const bar=el('div');$('#terms').before(bar);
 const near=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[b.length]<2};

@@ -23,7 +23,7 @@ details{border-bottom:1px solid var(--soft);padding:10px 0}summary{font-weight:7
 <section id="calc"><label>Calculator<select id="pick"></select></label><div id="form"></div><output id="out" aria-live="polite"></output></section>
 <section id="flags"></section>
 </main>
-<script src="data.js"></script><script src="calc.js"></script><script src="tools.js"></script><script src="approvals.js"></script>
+<script src="data.js"></script><script src="terms2.js"></script><script src="calc.js"></script><script src="tools.js"></script><script src="scores.js"></script><script src="approvals.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const REVIEW=location.search.includes('review'),ok=n=>REVIEW||APPROVED.includes(n),tag=n=>APPROVED.includes(n)?'':' (Not yet verified)';
@@ -38,15 +38,15 @@ $('#q').oninput=search;
 $('#pick').innerHTML=LIST.map((c,i)=>`<option value="${i}">${c.name}${tag(c.name)}</option>`).join('');
 $('#out').style.whiteSpace='pre-line';
 function build(){const c=LIST[$('#pick').value];if(!c){$('#form').textContent=NONE;$('#out').textContent='';return}
-$('#form').innerHTML=c.fields.map(([id,l,t])=>t==='checkbox'?`<label><input type="checkbox" id="${id}">${l}</label>`:`<label>${l}<input id="${id}" type="${t||'number'}" inputmode="${t?'text':'decimal'}" step="any"></label>`).join('')+`<p><small>Source: ${source(c.name)}${tag(c.name)}</small></p>`;
+$('#form').innerHTML=c.fields.map(([id,l,t])=>Array.isArray(t)?`<label>${l}<select id="${id}"><option value="">Choose…</option>${t.map((o,i)=>`<option value="${i}">${o[0]}</option>`).join('')}</select></label>`:t==='checkbox'?`<label><input type="checkbox" id="${id}">${l}</label>`:`<label>${l}<input id="${id}" type="${t||'number'}" inputmode="${t?'text':'decimal'}" step="any"></label>`).join('')+`<p><small>Source: ${source(c.name)}${tag(c.name)}</small></p>`;
 $('#form').oninput=run;run()}
 function run(){const c=LIST[$('#pick').value],v={};
 for(const [id,,t] of c.fields){const e=$('#'+id);v[id]=t==='checkbox'?e.checked:e.value}
-let msg=check(c.fields,v);
-if(!msg){for(const [id,,t] of c.fields)if(!t)v[id]=+v[id];try{msg=c.run(v)}catch(e){msg='Could not calculate. Check the values.'}}
+if(window.toSI)toSI(c,v);let msg=check(c.fields,v);
+if(!msg){for(const [id,,t] of c.fields)if(!t||Array.isArray(t))v[id]=+v[id];try{msg=c.run(v)}catch(e){msg='Could not calculate. Check the values.'}}
 $('#out').textContent=msg}
 $('#pick').onchange=build;
 $('#flags').innerHTML=FLAGS.filter(f=>ok(f[0])).map(f=>`<details class="flag"><summary>${f[0]}${tag(f[0])}</summary><p><b>Recognise:</b> ${f[1]}</p><ol>${f[2].map(x=>`<li>${x}</li>`).join('')}</ol></details>`).join('')||NONE;
 search();build();show('dict');
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-</script></body></html>
+</script><script src="ui.js"></script><script src="help.js"></script><script src="more.js"></script></body></html>
