@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>WardMate</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f4c5c">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#14262b;--soft:#e8f1f2;--brand:#0f4c5c;--flag:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1a1d;--ink:#e6f0f1;--soft:#182b30;--flag:#ff8a80}}
+body{margin:0;font:17px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--brand);color:#fff;padding:12px 16px}h1{margin:0;font-size:1.3rem}
+header p{margin:0;font-size:.8rem}
+nav{display:flex;position:sticky;top:0;background:var(--soft)}
+nav button{flex:1;border:0;background:none;color:inherit;font:inherit;padding:14px 4px;border-bottom:3px solid transparent}
+nav button[aria-pressed=true]{border-color:var(--brand);font-weight:700}
+main{max-width:640px;margin:auto;padding:16px}
+input,select{box-sizing:border-box;width:100%;font:inherit;padding:10px;margin:4px 0 10px;border:1px solid #7a979d;border-radius:6px;background:var(--bg);color:var(--ink)}
+input[type=checkbox]{width:auto;margin-right:8px}label{display:block}
+details{border-bottom:1px solid var(--soft);padding:10px 0}summary{font-weight:700;cursor:pointer}
+.flag summary{color:var(--flag)}output{display:block;background:var(--soft);padding:12px;border-radius:6px;font-weight:700}
+</style></head><body>
+<header><h1>WardMate</h1><p>Draft prototype. Content not yet clinically reviewed. Do not use for patient care.</p></header>
+<nav><button data-t="dict">Dictionary</button><button data-t="calc">Calculators</button><button data-t="flags">Red flags</button></nav>
+<main><p><strong>Results support clinical judgement. Check them against local protocols.</strong></p>
+<section id="dict"><input id="q" type="search" placeholder="Search a term or meaning" aria-label="Search dictionary"><div id="terms"></div></section>
+<section id="calc"><label>Calculator<select id="pick"></select></label><div id="form"></div><output id="out" aria-live="polite"></output></section>
+<section id="flags"></section>
+</main>
+<script src="data.js"></script><script src="calc.js"></script><script src="tools.js"></script><script src="scores.js"></script><script src="approvals.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const REVIEW=location.search.includes('review'),ok=n=>REVIEW||APPROVED.includes(n),tag=n=>APPROVED.includes(n)?'':' (Not yet verified)';
+const LIST=CALCS.filter(c=>ok(c.name)),NONE='Nothing approved yet. Content appears here after clinical review.';
+function show(t){document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);
+document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+function search(){const q=$('#q').value.trim().toLowerCase();
+const hit=TERMS.filter(t=>ok(t[0])&&(t[0]+' '+t[1]).toLowerCase().includes(q)).sort((a,b)=>a[0].localeCompare(b[0]));
+$('#terms').innerHTML=hit.map(t=>`<details><summary>${t[0]}${tag(t[0])}</summary>${t[1]}</details>`).join('')||(TERMS.some(t=>ok(t[0]))?'No match. Try a shorter word.':NONE)}
+$('#q').oninput=search;
+$('#pick').innerHTML=LIST.map((c,i)=>`<option value="${i}">${c.name}${tag(c.name)}</option>`).join('');
+$('#out').style.whiteSpace='pre-line';
+function build(){const c=LIST[$('#pick').value];if(!c){$('#form').textContent=NONE;$('#out').textContent='';return}
+$('#form').innerHTML=c.fields.map(([id,l,t])=>Array.isArray(t)?`<label>${l}<select id="${id}"><option value="">Choose…</option>${t.map((o,i)=>`<option value="${i}">${o[0]}</option>`).join('')}</select></label>`:t==='checkbox'?`<label><input type="checkbox" id="${id}">${l}</label>`:`<label>${l}<input id="${id}" type="${t||'number'}" inputmode="${t?'text':'decimal'}" step="any"></label>`).join('')+`<p><small>Source: ${source(c.name)}${tag(c.name)}</small></p>`;
+$('#form').oninput=run;run()}
+function run(){const c=LIST[$('#pick').value],v={};
+for(const [id,,t] of c.fields){const e=$('#'+id);v[id]=t==='checkbox'?e.checked:e.value}
+let msg=check(c.fields,v);
+if(!msg){for(const [id,,t] of c.fields)if(!t||Array.isArray(t))v[id]=+v[id];try{msg=c.run(v)}catch(e){msg='Could not calculate. Check the values.'}}
+$('#out').textContent=msg}
+$('#pick').onchange=build;
+$('#flags').innerHTML=FLAGS.filter(f=>ok(f[0])).map(f=>`<details class="flag"><summary>${f[0]}${tag(f[0])}</summary><p><b>Recognise:</b> ${f[1]}</p><ol>${f[2].map(x=>`<li>${x}</li>`).join('')}</ol></details>`).join('')||NONE;
+search();build();show('dict');
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script><script src="ui.js"></script></body></html>
