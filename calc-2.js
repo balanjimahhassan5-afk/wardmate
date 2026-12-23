@@ -1,4 +1,4 @@
-const r=(n,d=1)=>Number(n.toFixed(d));
+const r=(n,d=1)=>Number(n.toFixed(Math.max(d,+globalThis.DP||0)));
 const CALCS=[
 {name:'Body mass index (adults)',fields:[['w','Weight (kg)'],['h','Height (cm)']],run:v=>{const b=v.w/(v.h/100)**2;return `BMI ${r(b)} kg/m²: ${b<18.5?'underweight':b<25?'healthy range':b<30?'overweight':'obesity'}`}},
 {name:'Mean arterial pressure',fields:[['s','Systolic (mmHg)'],['d','Diastolic (mmHg)']],run:v=>v.s<=v.d?'Systolic must be higher than diastolic.':`MAP about ${r((v.s+2*v.d)/3,0)} mmHg`},
@@ -17,4 +17,23 @@ CALCS.push(
 {name:'Creatinine clearance (Cockcroft-Gault, adults)',fields:[['a','Age (years)'],['w','Weight (kg)'],['cr','Serum creatinine (µmol/L)'],['f','Female','checkbox']],run:v=>int(v.a,18,120)?`About ${r((140-v.a)*v.w*(v.f?1.04:1.23)/v.cr,0)} mL/min. Unreliable if kidney function is changing quickly.`:'For adults aged 18 to 120, in whole years.'},
 {name:'Corrected calcium',fields:[['ca','Total calcium (mmol/L)'],['al','Albumin (g/L)']],run:v=>`${r(v.ca+0.02*(40-v.al),2)} mmol/L. Measure ionised calcium if the result matters.`},
 {name:'Anion gap',fields:[['na','Sodium (mmol/L)'],['cl','Chloride (mmol/L)'],['hc','Bicarbonate (mmol/L)']],run:v=>`${r(v.na-v.cl-v.hc)} mmol/L (without potassium). Compare with your laboratory's range.`}
+);
+const yes=(id,l)=>[id,l,'checkbox'];
+CALCS.push(
+{name:'NEWS2 early warning (adults, not pregnancy; SpO2 scale 1)',fields:[['rr','Respiratory rate'],['sp','SpO2 (%)'],['s','Systolic BP'],['hr','Pulse'],['t','Temperature (°C)'],yes('o2','On oxygen'),yes('c','New confusion, or responds only to voice, pain or not at all')],run:v=>{const p=[v.rr<=8?3:v.rr<=11?1:v.rr<=20?0:v.rr<=24?2:3,v.sp<=91?3:v.sp<=93?2:v.sp<=95?1:0,v.s<=90?3:v.s<=100?2:v.s<=110?1:v.s<=219?0:3,v.hr<=40?3:v.hr<=50?1:v.hr<=90?0:v.hr<=110?1:v.hr<=130?2:3,v.t<=35?3:v.t<=36?1:v.t<=38?0:v.t<=39?1:2,v.o2?2:0,v.c?3:0],n=p.reduce((a,b)=>a+b,0);return `NEWS2 ${n}: ${n>=7?'high risk, emergency response':n>=5?'medium risk, urgent review':p.includes(3)?'one extreme value, urgent ward review':'low score, keep monitoring'}.`}},
+{name:'Infusion rate (mcg/kg/min)',fields:[['d','Dose (mcg/kg/min)'],['w','Weight (kg)'],['c','Concentration (mcg/mL)']],run:v=>`${r(v.d*v.w*60/v.c,2)} mL per hour. Have a second person verify.`},
+{name:'Oxygen cylinder duration',fields:[['p','Gauge pressure (bar)'],['s','Cylinder water capacity (L)'],['f','Flow (L/min)']],run:v=>`About ${r(v.p*v.s/v.f,0)} minutes until empty. Change well before this.`},
+{name:'Urine output',fields:[['u','Urine volume (mL)'],['w','Weight (kg)'],['h','Hours']],run:v=>`${r(v.u/v.w/v.h,2)} mL/kg/hour`},
+{name:'Ideal body weight (adults)',fields:[['h','Height (cm)'],yes('f','Female')],run:v=>v.h<152.4?'Formula applies from 152.4 cm.':`${r((v.f?45.5:50)+2.3*(v.h/2.54-60))} kg (Devine)`},
+{name:'Sodium corrected for glucose',fields:[['na','Sodium (mmol/L)'],['g','Glucose (mmol/L)']],run:v=>`${r(v.na+1.6*Math.max(0,v.g-5.6)/5.6)} mmol/L`},
+{name:'Calculated serum osmolality',fields:[['na','Sodium (mmol/L)'],['g','Glucose (mmol/L)'],['u','Urea (mmol/L)']],run:v=>`${r(2*v.na+v.g+v.u)} mOsm/kg`},
+{name:'eGFR (CKD-EPI 2021, adults)',fields:[['a','Age (years)'],['cr','Creatinine (µmol/L)'],yes('f','Female')],run:v=>{if(v.a<18)return 'Adults only.';const x=v.cr/88.4/(v.f?0.7:0.9);return `${r(142*Math.min(x,1)**(v.f?-0.241:-0.302)*Math.max(x,1)**-1.2*0.9938**v.a*(v.f?1.012:1),0)} mL/min/1.73 m²`}},
+{name:'CURB-65 (adult pneumonia)',fields:[yes('a','New confusion'),yes('b','Urea above 7 mmol/L'),yes('c','Respiratory rate 30 or more'),yes('d','Systolic below 90 or diastolic 60 or less'),yes('e','Age 65 or over')],run:v=>{const n=v.a+v.b+v.c+v.d+v.e;return `CURB-65 ${n}: ${n>=3?'severe, urgent hospital care':n===2?'consider admission':'lower risk; use clinical judgement'}.`}},
+{name:'Wells score for pulmonary embolism',fields:[yes('a','Signs of DVT'),yes('b','PE more likely than other diagnoses'),yes('c','Pulse above 100'),yes('d','Immobile 3 days or surgery in last 4 weeks'),yes('e','Previous DVT or PE'),yes('f','Haemoptysis'),yes('g','Active cancer')],run:v=>{const n=3*v.a+3*v.b+1.5*(v.c+v.d+v.e)+Number(v.f)+Number(v.g);return `Score ${n}: PE ${n>4?'likely':'unlikely'}. Follow the local test pathway.`}},
+{name:'CHA2DS2-VASc (atrial fibrillation)',fields:[yes('c','Heart failure'),yes('h','Hypertension'),yes('a2','Age 75 or over'),yes('a1','Age 65 to 74'),yes('d','Diabetes'),yes('s','Previous stroke, TIA or embolism'),yes('v','Vascular disease'),yes('f','Female')],run:v=>v.a1&&v.a2?'Tick only one age group.':`Score ${v.c+v.h+2*v.a2+Number(v.a1)+v.d+2*v.s+Number(v.v)+Number(v.f)} of 9. Weigh against bleeding risk.`},
+{name:'Burns fluid (Parkland)',fields:[['w','Weight (kg)'],['b','Burn area (% of body surface)']],run:v=>{if(v.b>100)return 'Burn area cannot exceed 100%.';const t=4*v.w*v.b;return `${r(t,0)} mL in 24 hours; ${r(t/2,0)} mL in the first 8 hours from the time of the burn. A starting guide only: adjust to urine output; some adult protocols use 2 mL/kg/%.`}},
+{name:'Corrected QT (Bazett)',fields:[['q','QT (ms)'],['hr','Heart rate']],run:v=>`QTc ${r(v.q/Math.sqrt(60/v.hr),0)} ms. Less accurate at fast or slow rates.`},
+{name:'Newborn weight change',fields:[['b','Birth weight (g)'],['n','Current weight (g)']],run:v=>{const p=(v.n-v.b)/v.b*100;return `${r(p)}%${p<=-10?'. Loss of 10% or more: assess feeding and the baby.':''}`}},
+{name:'Glucose unit conversion',fields:[['g','Glucose (mmol/L)']],run:v=>`${r(v.g*18,0)} mg/dL`},
+{name:'Waist-to-height ratio (adults)',fields:[['wa','Waist (cm)'],['h','Height (cm)']],run:v=>{const x=v.wa/v.h;return `${r(x,2)}: ${x>=0.5?'raised health risk':'below the 0.5 threshold'}`}}
 );
