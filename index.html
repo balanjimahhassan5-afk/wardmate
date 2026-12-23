@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>WardMate</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f4c5c">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#14262b;--soft:#e8f1f2;--brand:#0f4c5c;--flag:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1a1d;--ink:#e6f0f1;--soft:#182b30;--flag:#ff8a80}}
+body{margin:0;font:17px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--brand);color:#fff;padding:12px 16px}h1{margin:0;font-size:1.3rem}
+header p{margin:0;font-size:.8rem}
+nav{display:flex;position:sticky;top:0;background:var(--soft)}
+nav button{flex:1;border:0;background:none;color:inherit;font:inherit;padding:14px 4px;border-bottom:3px solid transparent}
+nav button[aria-pressed=true]{border-color:var(--brand);font-weight:700}
+main{max-width:640px;margin:auto;padding:16px}
+input,select{box-sizing:border-box;width:100%;font:inherit;padding:10px;margin:4px 0 10px;border:1px solid #7a979d;border-radius:6px;background:var(--bg);color:var(--ink)}
+input[type=checkbox]{width:auto;margin-right:8px}label{display:block}
+details{border-bottom:1px solid var(--soft);padding:10px 0}summary{font-weight:700;cursor:pointer}
+.flag summary{color:var(--flag)}output{display:block;background:var(--soft);padding:12px;border-radius:6px;font-weight:700}
+</style></head><body>
+<header><h1>WardMate</h1><p>Draft prototype. Content not yet clinically reviewed. Do not use for patient care.</p></header>
+<nav><button data-t="dict">Dictionary</button><button data-t="calc">Calculators</button><button data-t="flags">Red flags</button></nav>
+<main>
+<section id="dict"><input id="q" type="search" placeholder="Search a term or meaning" aria-label="Search dictionary"><div id="terms"></div></section>
+<section id="calc"><label>Calculator<select id="pick"></select></label><div id="form"></div><output id="out" aria-live="polite"></output></section>
+<section id="flags"></section>
+</main>
+<script src="data.js"></script><script src="calc.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+function show(t){document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);
+document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+function search(){const q=$('#q').value.trim().toLowerCase();
+const hit=TERMS.filter(t=>(t[0]+' '+t[1]).toLowerCase().includes(q)).sort((a,b)=>a[0].localeCompare(b[0]));
+$('#terms').innerHTML=hit.map(t=>`<details><summary>${t[0]}</summary>${t[1]}</details>`).join('')||'No match. Check the spelling or try a shorter word.'}
+$('#q').oninput=search;
+$('#pick').innerHTML=CALCS.map((c,i)=>`<option value="${i}">${c.name}</option>`).join('');
+function build(){const c=CALCS[$('#pick').value];
+$('#form').innerHTML=c.fields.map(([id,l,type])=>type==='checkbox'?`<label><input type="checkbox" id="${id}">${l}</label>`:`<label>${l}<input id="${id}" type="${type||'number'}" inputmode="${type?'text':'decimal'}" step="any"></label>`).join('');
+$('#form').oninput=run;run()}
+function run(){const c=CALCS[$('#pick').value],v={};let ok=true;
+for(const [id,,type] of c.fields){const e=$('#'+id);if(type==='checkbox')v[id]=e.checked;
+else if(type==='date'){v[id]=e.value;ok=ok&&!!e.value}else{v[id]=+e.value;ok=ok&&v[id]>0}}
+$('#out').textContent=ok?c.run(v):'Enter all values above zero.'}
+$('#pick').onchange=build;
+$('#flags').innerHTML=FLAGS.map(f=>`<details class="flag"><summary>${f[0]}</summary><p><b>Recognise:</b> ${f[1]}</p><ol>${f[2].map(s=>`<li>${s}</li>`).join('')}</ol></details>`).join('');
+search();build();show('dict');
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
