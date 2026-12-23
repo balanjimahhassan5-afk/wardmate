@@ -1,3 +1,4 @@
-// Put the exact name of each item you have checked between the brackets, e.g.
-// const APPROVED=['Body mass index (adults)','Anaemia','Stroke'];
-const APPROVED=[];
+// Reviewed list, saved 2026-12-23
+const APPROVED=[
+ "Body mass index (adults)"
+];
