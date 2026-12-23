@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WardMate review</title>
+<style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui,sans-serif;max-width:700px;margin:auto;padding:12px}
+.item{border-bottom:1px solid #8888;padding:10px 0}label{display:flex;gap:12px;align-items:center;min-height:48px;font-weight:700}input[type=checkbox]{width:28px;height:28px;flex:none}
+select,button,input[type=search]{font:inherit;min-height:48px;margin:4px 4px 4px 0;padding:6px 12px}textarea{width:100%;height:120px}</style></head><body>
+<h1>Clinical review</h1>
+<p>Tick an item only after checking it against its source. Ticks do nothing until you upload the new <b>approvals.js</b>.</p>
+<select id="type" aria-label="Type"><option>Calculator</option><option>Red flag</option><option>Term</option></select>
+<input type="search" id="q" placeholder="Search" aria-label="Search">
+<label><input type="checkbox" id="todo">Show only items not ticked</label>
+<p id="count" aria-live="polite"></p><div id="list"></div>
+<p><button id="dl">Download approvals.js</button><button id="cp">Copy instead</button></p><textarea id="txt" readonly aria-label="File contents"></textarea>
+<script src="calc.js"></script><script src="tools.js"></script><script src="scores.js"></script><script src="data.js"></script><script src="terms2.js"></script><script src="approvals.js"></script>
+<script>
+const $=s=>document.querySelector(s),el=(t,x)=>Object.assign(document.createElement(t),{textContent:x||''});
+const ITEMS=[...CALCS.map(c=>['Calculator',c.name,['Source: '+source(c.name),'Inputs: '+c.fields.map(f=>f[1]).join('; ')]]),
+...FLAGS.map(f=>['Red flag',f[0],[f[1],...f[2].map((s,i)=>(i+1)+'. '+s)]]),...TERMS.map(t=>['Term',t[0],[t[1]]])];
+let ticks=new Set(APPROVED);
+try{const d=JSON.parse(localStorage.getItem('ticks'));if(d)ticks=new Set(d)}catch(e){}
+const file=()=>'// Reviewed list, saved '+new Date().toISOString().slice(0,10)+'\nconst APPROVED='+JSON.stringify(ITEMS.map(i=>i[1]).filter(n=>ticks.has(n)),null,1)+';\n';
+function totals(){$('#count').textContent=['Calculator','Red flag','Term'].map(k=>{const a=ITEMS.filter(i=>i[0]===k);return k+': '+a.filter(i=>ticks.has(i[1])).length+' of '+a.length}).join(' · ');$('#txt').value=file()}
+function draw(){const box=$('#list');box.textContent='';const q=$('#q').value.toLowerCase();
+for(const [k,name,lines] of ITEMS){if(k!==$('#type').value||!name.toLowerCase().includes(q)||$('#todo').checked&&ticks.has(name))continue;
+const d=el('div');d.className='item';const l=el('label'),c=el('input');c.type='checkbox';c.checked=ticks.has(name);
+c.onchange=()=>{c.checked?ticks.add(name):ticks.delete(name);try{localStorage.setItem('ticks',JSON.stringify([...ticks]))}catch(e){}totals()};
+l.append(c,name);d.append(l,...lines.map(x=>el('div',x)));box.append(d)}
+totals()}
+$('#type').onchange=$('#todo').onchange=$('#q').oninput=draw;
+$('#dl').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([file()],{type:'text/javascript'}));a.download='approvals.js';a.click()};
+$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(file());$('#cp').textContent='Copied'}catch(e){$('#txt').select()}};
+draw();
+</script></body></html>
