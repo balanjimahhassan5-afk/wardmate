@@ -18,31 +18,35 @@ details{border-bottom:1px solid var(--soft);padding:10px 0}summary{font-weight:7
 </style></head><body>
 <header><h1>WardMate</h1><p>Draft prototype. Content not yet clinically reviewed. Do not use for patient care.</p></header>
 <nav><button data-t="dict">Dictionary</button><button data-t="calc">Calculators</button><button data-t="flags">Red flags</button></nav>
-<main>
+<main><p><strong>Results support clinical judgement. Check them against local protocols.</strong></p>
 <section id="dict"><input id="q" type="search" placeholder="Search a term or meaning" aria-label="Search dictionary"><div id="terms"></div></section>
 <section id="calc"><label>Calculator<select id="pick"></select></label><div id="form"></div><output id="out" aria-live="polite"></output></section>
 <section id="flags"></section>
 </main>
-<script src="data.js"></script><script src="calc.js"></script>
+<script src="data.js"></script><script src="calc.js"></script><script src="tools.js"></script><script src="approvals.js"></script>
 <script>
 const $=s=>document.querySelector(s);
+const REVIEW=location.search.includes('review'),ok=n=>REVIEW||APPROVED.includes(n),tag=n=>APPROVED.includes(n)?'':' (Not yet verified)';
+const LIST=CALCS.filter(c=>ok(c.name)),NONE='Nothing approved yet. Content appears here after clinical review.';
 function show(t){document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);
 document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 function search(){const q=$('#q').value.trim().toLowerCase();
-const hit=TERMS.filter(t=>(t[0]+' '+t[1]).toLowerCase().includes(q)).sort((a,b)=>a[0].localeCompare(b[0]));
-$('#terms').innerHTML=hit.map(t=>`<details><summary>${t[0]}</summary>${t[1]}</details>`).join('')||'No match. Check the spelling or try a shorter word.'}
+const hit=TERMS.filter(t=>ok(t[0])&&(t[0]+' '+t[1]).toLowerCase().includes(q)).sort((a,b)=>a[0].localeCompare(b[0]));
+$('#terms').innerHTML=hit.map(t=>`<details><summary>${t[0]}${tag(t[0])}</summary>${t[1]}</details>`).join('')||(TERMS.some(t=>ok(t[0]))?'No match. Try a shorter word.':NONE)}
 $('#q').oninput=search;
-$('#pick').innerHTML=CALCS.map((c,i)=>`<option value="${i}">${c.name}</option>`).join('');
-function build(){const c=CALCS[$('#pick').value];
-$('#form').innerHTML=c.fields.map(([id,l,type])=>type==='checkbox'?`<label><input type="checkbox" id="${id}">${l}</label>`:`<label>${l}<input id="${id}" type="${type||'number'}" inputmode="${type?'text':'decimal'}" step="any"></label>`).join('');
+$('#pick').innerHTML=LIST.map((c,i)=>`<option value="${i}">${c.name}${tag(c.name)}</option>`).join('');
+$('#out').style.whiteSpace='pre-line';
+function build(){const c=LIST[$('#pick').value];if(!c){$('#form').textContent=NONE;$('#out').textContent='';return}
+$('#form').innerHTML=c.fields.map(([id,l,t])=>t==='checkbox'?`<label><input type="checkbox" id="${id}">${l}</label>`:`<label>${l}<input id="${id}" type="${t||'number'}" inputmode="${t?'text':'decimal'}" step="any"></label>`).join('')+`<p><small>Source: ${source(c.name)}${tag(c.name)}</small></p>`;
 $('#form').oninput=run;run()}
-function run(){const c=CALCS[$('#pick').value],v={};let ok=true;
-for(const [id,,type] of c.fields){const e=$('#'+id);if(type==='checkbox')v[id]=e.checked;
-else if(type==='date'){v[id]=e.value;ok=ok&&!!e.value}else{v[id]=+e.value;ok=ok&&v[id]>0}}
-$('#out').textContent=ok?c.run(v):'Enter all values above zero.'}
+function run(){const c=LIST[$('#pick').value],v={};
+for(const [id,,t] of c.fields){const e=$('#'+id);v[id]=t==='checkbox'?e.checked:e.value}
+let msg=check(c.fields,v);
+if(!msg){for(const [id,,t] of c.fields)if(!t)v[id]=+v[id];try{msg=c.run(v)}catch(e){msg='Could not calculate. Check the values.'}}
+$('#out').textContent=msg}
 $('#pick').onchange=build;
-$('#flags').innerHTML=FLAGS.map(f=>`<details class="flag"><summary>${f[0]}</summary><p><b>Recognise:</b> ${f[1]}</p><ol>${f[2].map(s=>`<li>${s}</li>`).join('')}</ol></details>`).join('');
+$('#flags').innerHTML=FLAGS.filter(f=>ok(f[0])).map(f=>`<details class="flag"><summary>${f[0]}${tag(f[0])}</summary><p><b>Recognise:</b> ${f[1]}</p><ol>${f[2].map(x=>`<li>${x}</li>`).join('')}</ol></details>`).join('')||NONE;
 search();build();show('dict');
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
