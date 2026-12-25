@@ -17,5 +17,14 @@ const APPROVED=[
  "Glasgow-Blatchford score (upper GI bleed)",
  "TIMI for unstable angina / NSTEMI",
  "Ottawa ankle and foot rules",
- "Ottawa knee rule (acute injury)"
+ "Ottawa knee rule (acute injury)",
+ "Anion gap",
+ "Calculated serum osmolality",
+ "Corrected calcium",
+ "Creatinine clearance (Cockcroft-Gault, adults)",
+ "TIMI for STEMI",
+ "Rule of Nines (adult burns)",
+ "Burns fluid (Parkland)",
+ "Body surface area (Mosteller)",
+ "Ideal body weight (adults)"
 ];
