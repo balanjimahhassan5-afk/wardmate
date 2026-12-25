@@ -14,5 +14,8 @@ const APPROVED=[
  "PERC rule (only when PE risk is already low)",
  "PHQ-9 (read questions from the official form)",
  "HEART score (chest pain)",
- "Glasgow-Blatchford score (upper GI bleed)"
+ "Glasgow-Blatchford score (upper GI bleed)",
+ "TIMI for unstable angina / NSTEMI",
+ "Ottawa ankle and foot rules",
+ "Ottawa knee rule (acute injury)"
 ];
