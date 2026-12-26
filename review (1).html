@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WardMate review</title>
+<style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui,sans-serif;max-width:700px;margin:auto;padding:12px}
+.item{border-bottom:1px solid #8888;padding:10px 0}label{display:flex;gap:12px;align-items:center;min-height:48px;font-weight:700}input[type=checkbox]{width:28px;height:28px;flex:none}
+select,button,input[type=search]{font:inherit;min-height:48px;margin:4px 4px 4px 0;padding:6px 12px}textarea{width:100%;height:120px}</style></head><body>
+<h1>Clinical review</h1>
+<p>Tick an item only after checking it against its source. Ticks do nothing until you upload the new <b>approvals.js</b>.</p>
+<select id="type" aria-label="Type"><option>Calculator</option><option>Red flag</option><option>Term</option></select>
+<select id="cat" aria-label="Category" hidden></select>
+<input type="search" id="q" placeholder="Search" aria-label="Search">
+<label><input type="checkbox" id="todo">Show only items not ticked</label>
+<p id="count" aria-live="polite"></p><p><button id="all" hidden></button></p><div id="list"></div>
+<p><button id="dl">Download approvals.js</button><button id="cp">Copy instead</button></p><textarea id="txt" readonly aria-label="File contents"></textarea>
+<script src="calc.js"></script><script src="tools.js"></script><script src="scores.js"></script><script src="data.js"></script><script src="terms2.js"></script><script src="terms3.js"></script><script src="approvals.js"></script>
+<script>
+const $=s=>document.querySelector(s),el=(t,x)=>Object.assign(document.createElement(t),{textContent:x||''});
+const ITEMS=[...CALCS.map(c=>['Calculator',c.name,['Source: '+source(c.name),'Inputs: '+c.fields.map(f=>f[1]).join('; ')]]),
+...FLAGS.map(f=>['Red flag',f[0],[f[1],...f[2].map((s,i)=>(i+1)+'. '+s)]]),...TERMS.map(t=>['Term','Term: '+t[0],[t[1]]])];
+const generic=n=>GENERIC.has(n.slice(6));
+ITEMS.sort((a,b)=>a[0]==='Term'&&b[0]==='Term'?generic(a[1])-generic(b[1]):0);
+let on=new Set(),off=new Set();
+try{const d=JSON.parse(localStorage.getItem('marks'));if(d){on=new Set(d.on);off=new Set(d.off)}else on=new Set(JSON.parse(localStorage.getItem('ticks'))||[])}catch(e){}
+const ticks=new Set([...APPROVED,...on].filter(n=>!off.has(n)));
+function mark(n,v){v?(ticks.add(n),on.add(n),off.delete(n)):(ticks.delete(n),on.delete(n),off.add(n));try{localStorage.setItem('marks',JSON.stringify({on:[...on],off:[...off]}))}catch(e){}}
+const MAP={Pharmacology:'Analgesia',Surgery:'Abscess,Biopsy,Debridement,Dehiscence,Fistula,Contracture',Emergency:'Apnoea,Asphyxia,Stridor,Haemorrhage,Sepsis,Syncope,Bronchospasm,Cyanosis',Obstetrics:'Amenorrhoea,Dysmenorrhoea,Menorrhagia,Lochia,Eclampsia,Pre-eclampsia','Lab Values':'Acidosis,Alkalosis,Anaemia,Glycosuria,Haematuria,Hyperglycaemia,Hyperkalaemia,Hypoglycaemia,Hypokalaemia,Hyponatraemia,Hypoxaemia',Pathology:'Aneurysm,Atelectasis,Atrophy,Cellulitis,Cholecystitis,Embolism,Gangrene,Infarction,Ischaemia,Metastasis,Necrosis,Thrombosis,Ascites,Hepatomegaly,Cachexia'};
+const catOf=t=>(globalThis.CAT||{})[t]||Object.keys(MAP).find(k=>MAP[k].split(',').includes(t))||'General';
+$('#cat').append(...['All categories',...new Set(TERMS.map(t=>catOf(t[0])).sort())].map(c=>el('option',c)));
+let shown=[];
+const file=()=>'// Reviewed list, saved '+new Date().toISOString().slice(0,10)+'\nconst APPROVED='+JSON.stringify(ITEMS.map(i=>i[1]).filter(n=>ticks.has(n)),null,1)+';\n';
+function totals(){$('#count').textContent=['Calculator','Red flag','Term'].map(k=>{const a=ITEMS.filter(i=>i[0]===k);return k+': '+a.filter(i=>ticks.has(i[1])).length+' of '+a.length}).join(' · ');$('#txt').value=file()}
+function draw(){const box=$('#list');box.textContent='';shown=[];const term=$('#type').value==='Term',cat=$('#cat').value;$('#cat').hidden=!term;const q=$('#q').value.toLowerCase();
+for(const [k,name,lines] of ITEMS){if(k!==$('#type').value||!name.toLowerCase().includes(q)||term&&cat!=='All categories'&&catOf(name.slice(6))!==cat||$('#todo').checked&&ticks.has(name))continue;if(term&&shown.length>=50)break;shown.push(name);
+const d=el('div');d.className='item';const l=el('label'),c=el('input');c.type='checkbox';c.checked=ticks.has(name);
+c.onchange=()=>{mark(name,c.checked);totals()};
+l.append(c,name);d.append(l,...lines.map(x=>el('div',x)));box.append(d)}
+const b=$('#all');b.hidden=!(term&&cat!=='All categories'&&!q&&shown.length);const n=shown.filter(x=>!generic(x)).length;if(!n)b.hidden=true;b.textContent='Approve '+n+' shown (general descriptions excluded)';totals()}
+$('#all').onclick=()=>{if(confirm('Have you read and checked all '+shown.filter(x=>!generic(x)).length+' specific definitions shown?')){shown.filter(x=>!generic(x)).forEach(n=>mark(n,true));draw()}};
+$('#cat').onchange=draw;
+$('#type').onchange=$('#todo').onchange=$('#q').oninput=draw;
+$('#dl').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([file()],{type:'text/javascript'}));a.download='approvals.js';a.click()};
+$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(file());$('#cp').textContent='Copied'}catch(e){$('#txt').select()}};
+draw();
+</script></body></html>

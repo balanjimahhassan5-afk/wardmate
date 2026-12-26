@@ -1,13 +1,15 @@
 (()=>{
-const CATS=['General','Pharmacology','Anatomy','Pathology','Radiology','Surgery','Emergency','Paediatrics','Obstetrics','Lab Values'];
+const CATS=['General','Pharmacology','Anatomy','Pathology','Radiology','Surgery','Emergency','Paediatrics','Obstetrics','Lab Values','Nursing','Microbiology','Word parts'];
 const MAP={Pharmacology:'Analgesia',Surgery:'Abscess,Biopsy,Debridement,Dehiscence,Fistula,Contracture',Emergency:'Apnoea,Asphyxia,Stridor,Haemorrhage,Sepsis,Syncope,Bronchospasm,Cyanosis',Obstetrics:'Amenorrhoea,Dysmenorrhoea,Menorrhagia,Lochia,Eclampsia,Pre-eclampsia','Lab Values':'Acidosis,Alkalosis,Anaemia,Glycosuria,Haematuria,Hyperglycaemia,Hyperkalaemia,Hypoglycaemia,Hypokalaemia,Hyponatraemia,Hypoxaemia',Pathology:'Aneurysm,Atelectasis,Atrophy,Cellulitis,Cholecystitis,Embolism,Gangrene,Infarction,Ischaemia,Metastasis,Necrosis,Thrombosis,Ascites,Hepatomegaly,Cachexia'};
 const catOf=t=>(globalThis.CAT||{})[t]||Object.keys(MAP).find(k=>MAP[k].split(',').includes(t))||'General';
 const el=(t,p={})=>Object.assign(document.createElement(t),p),btn=(t,f)=>el('button',{className:'act',textContent:t,onclick:f});
 let cat='All';const bar=el('div');$('#terms').before(bar);
 const near=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[b.length]<2};
+const rank=(t,q)=>{const n=t[0].toLowerCase();return !q||n===q?0:n.startsWith(q)?1:n.includes(q)?2:3};
 function list(){const q=$('#q').value.trim().toLowerCase(),box=$('#terms');box.textContent='';
-const all=TERMS.filter(t=>ok(t[0])),hit=all.filter(t=>(cat==='All'||catOf(t[0])===cat)&&((t[0]+' '+t[1]).toLowerCase().includes(q)||q.length>4&&near(q,t[0].toLowerCase()))).sort((a,b)=>a[0].localeCompare(b[0]));
-for(const t of hit){const d=el('details');d.append(el('summary',{textContent:t[0]+tag(t[0])}),el('small',{textContent:catOf(t[0])}),el('div',{textContent:t[1]}));box.append(d)}
+const all=TERMS.filter(t=>ok('Term: '+t[0])),hit=all.filter(t=>(cat==='All'||catOf(t[0])===cat)&&((t[0]+' '+t[1]).toLowerCase().includes(q)||q.length>4&&near(q,t[0].toLowerCase()))).sort((a,b)=>rank(a,q)-rank(b,q)||a[0].localeCompare(b[0]));
+for(const t of hit.slice(0,100)){const d=el('details');d.append(el('summary',{textContent:t[0]+tag('Term: '+t[0])}),el('small',{textContent:catOf(t[0])}),el('div',{textContent:t[1]}));box.append(d)}
+if(hit.length>100)box.append(el('p',{textContent:'Showing 100 of '+hit.length+'. Type more letters to narrow the list.'}));
 if(!hit.length)box.textContent=all.length?'No match in this category.':NONE}
 for(const c of ['All',...CATS]){const b=btn(c,()=>{cat=c;[...bar.children].forEach(x=>x.setAttribute('aria-pressed',x===b));list()});b.setAttribute('aria-pressed',c==='All');bar.append(b)}
 document.head.append(el('style',{textContent:'button[aria-pressed=true].act{background:var(--brand);color:#fff}textarea{box-sizing:border-box;width:100%;font:inherit;background:var(--bg);color:var(--ink)}'}));
